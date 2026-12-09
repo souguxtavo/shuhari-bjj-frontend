@@ -49,9 +49,12 @@ export function BeltBadge({
   const { colors } = useTheme();
   const normalized = baseColor.toUpperCase();
   const beltHex = resolveBaseHex(normalized);
-  const isBlackOrCoral = normalized === 'BLACK' || normalized === 'CORAL';
+  const isCoral = normalized === 'CORAL';
+  const isBlackOrCoral = normalized === 'BLACK' || isCoral;
   const tipHex = isBlackOrCoral ? BeltColors.coralRed : BeltColors.black;
-  const clampedStripes = Math.max(0, Math.min(stripes, 6));
+  const clampedStripes = Math.max(0, Math.min(stripes, 8));
+  const coralAltHex = variation === 'WHITE_STRIPE' ? BeltColors.white : BeltColors.black;
+  const visualStripes = Math.min(clampedStripes, 6);
 
   return (
     <View style={styles.wrapper}>
@@ -64,7 +67,14 @@ export function BeltBadge({
             borderColor: normalized === 'WHITE' ? '#CBD5E1' : colors.borderSubtle,
           },
         ]}>
-        {variation !== 'SOLID' && (
+        {isCoral ? (
+          <View style={styles.coralPattern}>
+            <View style={[styles.coralBlock, { backgroundColor: BeltColors.coralRed }]} />
+            <View style={[styles.coralBlock, { backgroundColor: coralAltHex }]} />
+            <View style={[styles.coralBlock, { backgroundColor: BeltColors.coralRed }]} />
+            <View style={[styles.coralBlock, { backgroundColor: coralAltHex }]} />
+          </View>
+        ) : variation !== 'SOLID' ? (
           <View
             style={[
               styles.centerStripe,
@@ -74,9 +84,9 @@ export function BeltBadge({
               },
             ]}
           />
-        )}
-        <View style={[styles.tip, { backgroundColor: tipHex }]}>
-          {Array.from({ length: clampedStripes }).map((_, idx) => (
+        ) : null}
+        <View style={[styles.tip, compact && styles.tipCompact, { backgroundColor: tipHex }]}>
+          {Array.from({ length: visualStripes }).map((_, idx) => (
             <View key={idx} style={styles.degreeMark} />
           ))}
         </View>
@@ -112,6 +122,18 @@ const styles = StyleSheet.create({
     width: 44,
     height: 14,
   },
+  coralPattern: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 20,
+    flexDirection: 'row',
+  },
+  coralBlock: {
+    flex: 1,
+    height: '100%',
+  },
   centerStripe: {
     position: 'absolute',
     left: 0,
@@ -119,14 +141,17 @@ const styles = StyleSheet.create({
     height: 5,
   },
   tip: {
-    width: 22,
+    width: 24,
     height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 1.5,
     paddingHorizontal: 2,
     zIndex: 1,
+  },
+  tipCompact: {
+    width: 16,
   },
   degreeMark: {
     width: 2,
@@ -136,5 +161,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '500',
+    flexShrink: 1,
   },
 });

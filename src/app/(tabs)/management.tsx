@@ -7,12 +7,14 @@ import { Card } from '@/components/ui/card';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { canManageInvites, formatRoleLabel } from '@/services/phase1-helpers';
+import { canManageStudents } from '@/services/phase2-helpers';
 import { useSession } from '@/stores/session-context';
 
 export default function ManagementTabScreen() {
   const { colors } = useTheme();
   const { activeMembership, memberships, activeAcademyDependents } = useSession();
   const showInvites = canManageInvites(activeMembership);
+  const showStudents = canManageStudents(activeMembership);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: colors.canvas }]}>
@@ -27,6 +29,19 @@ export default function ManagementTabScreen() {
           ) : null}
         </View>
 
+        {showStudents ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Alunos, Faixas & Graduações
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Busque alunos, valide faixas informadas no cadastro, registre graduações com histórico
+              e gerencie o professor vinculado.
+            </Text>
+            <Button label="Gerenciar alunos e faixas" onPress={() => router.push('/students')} />
+          </Card>
+        ) : null}
+
         {showInvites ? (
           <Card>
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
@@ -36,7 +51,11 @@ export default function ManagementTabScreen() {
               Gere códigos e links para que alunos, responsáveis e professores façam o próprio
               cadastro.
             </Text>
-            <Button label="Gerenciar convites" onPress={() => router.push('/invites')} />
+            <Button
+              label="Gerenciar convites"
+              variant="secondary"
+              onPress={() => router.push('/invites')}
+            />
           </Card>
         ) : null}
 
@@ -60,8 +79,8 @@ export default function ManagementTabScreen() {
             Próximos módulos
           </Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Alunos, graduação de faixas e troca de professor (Fase 2) e Mensalidades / Pix Copia e
-            Cola (Fase 5).
+            Agenda de aulas e Check-in por QR/App (Fase 3), Mídias das aulas (Fase 4) e Mensalidades
+            com Pix Copia e Cola (Fase 5).
           </Text>
         </Card>
       </ScrollView>

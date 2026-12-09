@@ -27,7 +27,7 @@ export function BeltPicker({
 }: BeltPickerProps) {
   const { colors } = useTheme();
   const selectedBelt = belts.find((b) => b.id === selectedBeltId) ?? belts[0] ?? null;
-  const maxStripes = Math.min(selectedBelt?.maxStripes ?? 4, 6);
+  const maxStripes = Math.min(selectedBelt?.maxStripes ?? 4, 8);
 
   return (
     <View style={styles.container}>

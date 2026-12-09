@@ -128,7 +128,12 @@ export default function HomeTabScreen() {
               Atalhos do professor
             </Text>
             <Button
+              label="Alunos e graduações"
+              onPress={() => router.push('/students')}
+            />
+            <Button
               label="Gerar convite para alunos"
+              variant="secondary"
               onPress={() => router.push('/invites')}
             />
           </Card>

@@ -194,3 +194,88 @@ export interface UpdateDependentPayload {
   birthDate: string;
   relationship?: string;
 }
+
+export interface InstructorSummary {
+  membershipId: number;
+  userId: number;
+  fullName: string;
+  avatarUrl: string | null;
+  role: AcademyRole;
+  belt: BeltSummary | null;
+}
+
+export interface GuardianContact {
+  userId: number;
+  fullName: string;
+  phone: string | null;
+  relationship: string;
+}
+
+export interface StudentSummary {
+  membershipId: number;
+  userId: number;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  birthDate: string;
+  ageYears: number;
+  ageCategory: BeltCategory;
+  avatarUrl: string | null;
+  canLogin: boolean;
+  status: MembershipStatus;
+  assignedInstructorMembershipId: number | null;
+  assignedInstructorName: string | null;
+  belt: BeltSummary | null;
+  guardians: GuardianContact[];
+  joinedAt: string;
+}
+
+export interface GraduationRecord {
+  id: number;
+  beltId: number;
+  beltCategory: BeltCategory;
+  beltName: string;
+  beltBaseColor: string;
+  beltVariation: BeltVariation;
+  stripes: number;
+  promotedByMembershipId: number | null;
+  promotedByName: string | null;
+  notes: string | null;
+  graduatedAt: string;
+  createdAt: string;
+}
+
+export interface StudentDetail extends StudentSummary {
+  currentBeltSince: string;
+  monthsInCurrentBelt: number;
+  graduationHistory: GraduationRecord[];
+}
+
+export interface GraduateStudentPayload {
+  beltId: number;
+  stripes: number;
+  graduatedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface GraduationUpdateResponse {
+  student: StudentDetail;
+  advisories: string[];
+}
+
+export interface AssignInstructorPayload {
+  instructorMembershipId: number | null;
+}
+
+export interface UpdateStudentStatusPayload {
+  status: MembershipStatus;
+}
+
+export interface StudentListFilters {
+  search?: string;
+  category?: BeltCategory;
+  beltId?: number;
+  instructorMembershipId?: number;
+  pendingVerification?: boolean;
+  includeInactive?: boolean;
+}
