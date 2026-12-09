@@ -42,6 +42,45 @@ export default function ManagementTabScreen() {
           </Card>
         ) : null}
 
+        {showStudents ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Aulas & QR Code do Tatame
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Configure grades recorrentes, aulas extras de reposição e imprima o cartaz em PDF com
+              a logo e o QR Code fixo da academia.
+            </Text>
+            <Button
+              label="Agendar aulas e recorrências"
+              variant="secondary"
+              onPress={() => router.push('/schedule-form')}
+            />
+            <Button
+              label="Ver e imprimir QR Code do tatame"
+              variant="secondary"
+              onPress={() => router.push('/academy-qr')}
+            />
+          </Card>
+        ) : null}
+
+        {showStudents ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Perfil & Logo da Academia
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Adicione a logo da academia, atualize telefone de contato e configure a janela de
+              horário do check-in.
+            </Text>
+            <Button
+              label="Abrir perfil da academia"
+              variant="secondary"
+              onPress={() => router.push('/academy-profile')}
+            />
+          </Card>
+        ) : null}
+
         {showInvites ? (
           <Card>
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
@@ -79,8 +118,8 @@ export default function ManagementTabScreen() {
             Próximos módulos
           </Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Agenda de aulas e Check-in por QR/App (Fase 3), Mídias das aulas (Fase 4) e Mensalidades
-            com Pix Copia e Cola (Fase 5).
+            Mídias das aulas com compressão (Fase 4), Mensalidades com Pix Copia e Cola (Fase 5) e
+            Cronômetro de Rólas + Ranking (Fase 6).
           </Text>
         </Card>
       </ScrollView>

@@ -44,12 +44,14 @@ export interface KeyboardScreenProps {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
   centered?: boolean;
+  scrollToTopSignal?: number;
 }
 
 export function KeyboardScreen({
   children,
   contentContainerStyle,
   centered = false,
+  scrollToTopSignal,
 }: KeyboardScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -109,6 +111,12 @@ export function KeyboardScreen({
       hideSub.remove();
     };
   }, [performScrollToTarget]);
+
+  useEffect(() => {
+    if (scrollToTopSignal && scrollToTopSignal > 0) {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  }, [scrollToTopSignal]);
 
   const scrollToTarget = useCallback(
     (node: MeasurableTarget | null) => {

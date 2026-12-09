@@ -279,3 +279,165 @@ export interface StudentListFilters {
   pendingVerification?: boolean;
   includeInactive?: boolean;
 }
+
+export type ClassCategory = 'ALL' | 'ADULT' | 'KIDS';
+
+export type ClassSessionStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
+
+export type CheckInMethod =
+  | 'QR_CODE'
+  | 'APP_BUTTON'
+  | 'RETROACTIVE_REQUEST'
+  | 'INSTRUCTOR_MANUAL';
+
+export type CheckInStatus = 'CONFIRMED' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+
+export type CheckInWindowState =
+  | 'OPEN'
+  | 'UPCOMING'
+  | 'RETROACTIVE_ALLOWED'
+  | 'CLOSED'
+  | 'CANCELLED';
+
+export type DayOfWeek =
+  | 'SUNDAY'
+  | 'MONDAY'
+  | 'TUESDAY'
+  | 'WEDNESDAY'
+  | 'THURSDAY'
+  | 'FRIDAY'
+  | 'SATURDAY';
+
+export interface ClassSchedule {
+  id: number;
+  academyId: number;
+  title: string;
+  category: ClassCategory;
+  instructorMembershipId: number;
+  instructorName: string;
+  daysOfWeek: DayOfWeek[];
+  startTime: string;
+  endTime: string;
+  active: boolean;
+}
+
+export interface ClassSchedulePayload {
+  title: string;
+  category: ClassCategory;
+  instructorMembershipId: number;
+  daysOfWeek: DayOfWeek[];
+  startTime: string;
+  endTime: string;
+}
+
+export interface CheckInSummary {
+  id: number;
+  classSessionId: number;
+  sessionTitle: string;
+  sessionDate: string;
+  sessionStartTime: string;
+  sessionEndTime: string;
+  studentMembershipId: number;
+  studentName: string;
+  studentAvatarUrl: string | null;
+  studentBelt: BeltSummary | null;
+  requestedByName: string;
+  method: CheckInMethod;
+  status: CheckInStatus;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  checkedInAt: string;
+}
+
+export interface ClassSessionSummary {
+  id: number;
+  academyId: number;
+  scheduleId: number | null;
+  title: string;
+  category: ClassCategory;
+  instructorMembershipId: number;
+  instructorName: string;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  adhoc: boolean;
+  status: ClassSessionStatus;
+  notes: string | null;
+  checkinState: CheckInWindowState;
+  confirmedCount: number;
+  pendingCount: number;
+  myCheckIn: CheckInSummary | null;
+}
+
+export interface ClassSessionDetail {
+  session: ClassSessionSummary;
+  checkIns: CheckInSummary[];
+}
+
+export interface CreateAdhocSessionPayload {
+  title: string;
+  category: ClassCategory;
+  instructorMembershipId: number;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  notes?: string | null;
+}
+
+export interface UpdateSessionPayload {
+  title: string;
+  category: ClassCategory;
+  instructorMembershipId: number;
+  sessionDate: string;
+  startTime: string;
+  endTime: string;
+  notes?: string | null;
+}
+
+export interface DirectCheckInPayload {
+  classSessionId?: number | null;
+  qrSecret?: string | null;
+  studentMembershipId?: number | null;
+}
+
+export interface RetroactiveCheckInPayload {
+  classSessionId: number;
+  studentMembershipId?: number | null;
+}
+
+export interface CheckInActionResponse {
+  outcome: 'CONFIRMED' | 'MULTIPLE_SESSIONS';
+  checkIn: CheckInSummary | null;
+  matchingSessions: ClassSessionSummary[];
+}
+
+export interface AcademyQrInfo {
+  academyId: number;
+  academyName: string;
+  academyLogoUrl: string | null;
+  qrSecret: string;
+  qrPayload: string;
+  checkinWindowBeforeMin: number;
+  checkinWindowAfterMin: number;
+  canRegenerate: boolean;
+}
+
+export interface AcademyDetail {
+  id: number;
+  publicId: string;
+  name: string;
+  documentType: DocumentType;
+  documentNumber: string;
+  phone: string;
+  logoUrl: string | null;
+  checkinWindowBeforeMin: number;
+  checkinWindowAfterMin: number;
+  canEdit: boolean;
+}
+
+export interface UpdateAcademyPayload {
+  name: string;
+  phone: string;
+  checkinWindowBeforeMin?: number;
+  checkinWindowAfterMin?: number;
+}
