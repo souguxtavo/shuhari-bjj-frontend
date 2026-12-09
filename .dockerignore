@@ -1,0 +1,17 @@
+.git
+.gitignore
+.expo
+.vscode
+.claude
+node_modules
+dist
+web-build
+ios
+android
+*.log
+.env
+.env.*
+!.env.example
+docker-compose*.yml
+README.md
+AGENTS.md
