@@ -1,9 +1,15 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/stores/session-context';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { isHydrating, isAuthenticated } = useSession();
+
+  if (!isHydrating && !isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
 
   return (
     <Tabs

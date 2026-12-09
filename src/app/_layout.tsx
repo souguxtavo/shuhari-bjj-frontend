@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { SessionProvider, useSession } from '@/stores/session-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -35,19 +36,30 @@ const ShuhariLightTheme = {
   },
 };
 
-export default function RootLayout() {
+function RootNavigator() {
   const { mode } = useTheme();
+  const { isHydrating } = useSession();
 
   useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
+    if (!isHydrating) {
+      SplashScreen.hideAsync();
+    }
+  }, [isHydrating]);
 
   return (
+    <ThemeProvider value={mode === 'dark' ? ShuhariDarkTheme : ShuhariLightTheme}>
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false }} />
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
     <SafeAreaProvider>
-      <ThemeProvider value={mode === 'dark' ? ShuhariDarkTheme : ShuhariLightTheme}>
-        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false }} />
-      </ThemeProvider>
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
     </SafeAreaProvider>
   );
 }
