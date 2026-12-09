@@ -1,17 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
@@ -51,14 +44,8 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
+    <KeyboardScreen centered contentContainerStyle={styles.content}>
+      <View style={styles.header}>
             <View style={[styles.brandPill, { backgroundColor: colors.brandPrimary }]}>
               <Text style={styles.brandText}>SHUHARI BJJ</Text>
             </View>
@@ -109,19 +96,12 @@ export default function LoginScreen() {
               onPress={() => router.push('/(auth)/register-owner')}
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
   content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: Spacing.lg,
     gap: Spacing.lg,
   },
   header: {

@@ -7,6 +7,7 @@ import {
   canManageInvites,
   canSelfRegisterAsStudent,
   extractInviteCode,
+  filterBeltsForRole,
   formatIsoDateToBr,
   formatRoleLabel,
   getAllowedInviteRoles,
@@ -73,4 +74,33 @@ test('RBAC helpers return correct invite permissions for OWNER, INSTRUCTOR and S
   assert.deepEqual(getAllowedInviteRoles(owner), ['STUDENT', 'GUARDIAN', 'INSTRUCTOR']);
   assert.deepEqual(getAllowedInviteRoles(instructor), ['STUDENT', 'GUARDIAN']);
   assert.deepEqual(getAllowedInviteRoles(student), []);
+});
+
+test('filterBeltsForRole enforces Brown minimum belt for OWNER and INSTRUCTOR', () => {
+  const sampleBelts = [
+    { id: 1, category: 'KIDS', name: 'Cinza', baseColor: 'GRAY', variation: 'SOLID', displayOrder: 2, minAgeYears: 4, minMonthsInBelt: 0, maxStripes: 4 },
+    { id: 2, category: 'ADULT', name: 'Branca', baseColor: 'WHITE', variation: 'SOLID', displayOrder: 14, minAgeYears: 16, minMonthsInBelt: 0, maxStripes: 4 },
+    { id: 3, category: 'ADULT', name: 'Azul', baseColor: 'BLUE', variation: 'SOLID', displayOrder: 15, minAgeYears: 16, minMonthsInBelt: 24, maxStripes: 4 },
+    { id: 4, category: 'ADULT', name: 'Roxa', baseColor: 'PURPLE', variation: 'SOLID', displayOrder: 16, minAgeYears: 16, minMonthsInBelt: 18, maxStripes: 4 },
+    { id: 5, category: 'ADULT', name: 'Marrom', baseColor: 'BROWN', variation: 'SOLID', displayOrder: 17, minAgeYears: 18, minMonthsInBelt: 12, maxStripes: 4 },
+    { id: 6, category: 'ADULT', name: 'Preta', baseColor: 'BLACK', variation: 'SOLID', displayOrder: 18, minAgeYears: 19, minMonthsInBelt: 0, maxStripes: 6 },
+    { id: 7, category: 'ADULT', name: 'Coral', baseColor: 'CORAL', variation: 'SOLID', displayOrder: 19, minAgeYears: 50, minMonthsInBelt: 0, maxStripes: 8 },
+  ];
+
+  assert.deepEqual(
+    filterBeltsForRole(sampleBelts, 'INSTRUCTOR', 30).map((b) => b.baseColor),
+    ['BROWN', 'BLACK', 'CORAL'],
+  );
+  assert.deepEqual(
+    filterBeltsForRole(sampleBelts, 'OWNER', 35).map((b) => b.baseColor),
+    ['BROWN', 'BLACK', 'CORAL'],
+  );
+  assert.deepEqual(
+    filterBeltsForRole(sampleBelts, 'STUDENT', 20).map((b) => b.baseColor),
+    ['WHITE', 'BLUE', 'PURPLE', 'BROWN', 'BLACK', 'CORAL'],
+  );
+  assert.deepEqual(
+    filterBeltsForRole(sampleBelts, 'STUDENT', 10).map((b) => b.baseColor),
+    ['GRAY'],
+  );
 });

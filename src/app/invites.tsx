@@ -1,19 +1,12 @@
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
@@ -158,19 +151,11 @@ export default function InvitesScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.topBar}>
-          <Button label="Voltar" variant="ghost" fullWidth={false} onPress={() => router.back()} />
-        </View>
-
-        <View style={styles.header}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Convites Expiráveis</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {activeMembership?.academyName ?? 'Academia'} • compartilhe o código para autocadastro
-            rápido.
-          </Text>
-        </View>
+    <KeyboardScreen>
+        <ScreenHeader
+          title="Convites"
+          subtitle={`${activeMembership?.academyName ?? 'Academia'} • autocadastro rápido por código`}
+        />
 
         {feedback ? (
           <StatusBanner tone={feedback.tone} title={feedback.text} />
@@ -315,32 +300,11 @@ export default function InvitesScreen() {
             )}
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: {
-    padding: Spacing.lg,
-    gap: Spacing.md,
-    paddingBottom: Spacing.xxl,
-  },
-  topBar: {
-    alignItems: 'flex-start',
-  },
-  header: {
-    gap: Spacing.xs,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '600',

@@ -15,7 +15,7 @@ export default function ManagementTabScreen() {
   const showInvites = canManageInvites(activeMembership);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Gestão & Perfil</Text>

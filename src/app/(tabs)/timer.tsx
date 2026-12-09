@@ -9,7 +9,7 @@ export default function TimerTabScreen() {
   const { colors } = useTheme();
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Rólas</Text>
         <Card>

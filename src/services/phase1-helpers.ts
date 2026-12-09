@@ -1,4 +1,20 @@
-import type { AcademyRole, BeltCategory, MembershipSummary } from '../types/api';
+import type { AcademyRole, BeltCategory, BeltDefinition, MembershipSummary } from '../types/api';
+
+const INSTRUCTOR_MIN_BELT_COLORS = new Set(['BROWN', 'BLACK', 'CORAL']);
+
+export function filterBeltsForRole(
+  belts: BeltDefinition[],
+  role: AcademyRole,
+  ageYears: number | null = null,
+): BeltDefinition[] {
+  if (role === 'OWNER' || role === 'INSTRUCTOR') {
+    return belts.filter(
+      (b) => b.category === 'ADULT' && INSTRUCTOR_MIN_BELT_COLORS.has(b.baseColor.toUpperCase()),
+    );
+  }
+  const category: BeltCategory = ageYears !== null && ageYears < 16 ? 'KIDS' : 'ADULT';
+  return belts.filter((b) => b.category === category);
+}
 
 /**
  * Extracts and normalizes an invite code from raw user input or a shuhari:// deep link.

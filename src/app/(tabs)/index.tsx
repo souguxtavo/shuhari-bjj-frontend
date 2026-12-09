@@ -33,7 +33,7 @@ export default function HomeTabScreen() {
   const displayBelt = activeDependent?.belt ?? activeMembership?.belt ?? null;
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.topHeader}>
           <View style={styles.headerText}>

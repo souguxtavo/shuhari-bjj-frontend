@@ -5,15 +5,15 @@ import { useOptionalSession } from '@/stores/session-context';
 export function useTheme(): { mode: ThemeMode; colors: ThemePalette } {
   const systemScheme = useColorScheme();
   const session = useOptionalSession();
-  const pref = session?.themePreference ?? 'DARK';
+  const pref = session?.themePreference ?? 'LIGHT';
 
   let mode: ThemeMode;
-  if (pref === 'LIGHT') {
-    mode = 'light';
-  } else if (pref === 'DARK') {
+  if (pref === 'DARK') {
     mode = 'dark';
+  } else if (pref === 'LIGHT') {
+    mode = 'light';
   } else {
-    mode = systemScheme === 'light' ? 'light' : 'dark';
+    mode = systemScheme === 'dark' ? 'dark' : 'light';
   }
 
   return {

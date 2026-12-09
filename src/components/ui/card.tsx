@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -9,7 +9,7 @@ export interface CardProps extends PropsWithChildren {
 }
 
 export function Card({ children, style }: CardProps) {
-  const { colors } = useTheme();
+  const { mode, colors } = useTheme();
 
   return (
     <View
@@ -19,6 +19,7 @@ export function Card({ children, style }: CardProps) {
           backgroundColor: colors.surface,
           borderColor: colors.borderSubtle,
         },
+        mode === 'light' && styles.lightShadow,
         style,
       ]}>
       {children}
@@ -33,4 +34,16 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     gap: Spacing.md,
   },
+  lightShadow: Platform.select({
+    ios: {
+      shadowColor: '#0F172A',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+    },
+    android: {
+      elevation: 2,
+    },
+    default: {},
+  }),
 });

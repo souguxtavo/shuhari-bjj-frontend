@@ -344,7 +344,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       activeAcademyDependents,
       activeDependentMembershipId,
       activeDependent,
-      themePreference: user?.themePreference ?? 'DARK',
+      themePreference: user?.themePreference ?? 'LIGHT',
       setActiveAcademyId,
       setActiveDependentMembershipId,
       login,

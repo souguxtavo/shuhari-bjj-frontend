@@ -1,26 +1,26 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { BeltPicker } from '@/components/ui/belt-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, beltService } from '@/services/api';
-import { parseBirthDateToIso } from '@/services/phase1-helpers';
+import {
+  isValidDocumentLength,
+  isValidPhoneLength,
+  maskBirthDate,
+  maskDocument,
+  maskPhone,
+} from '@/services/masks';
+import { filterBeltsForRole, parseBirthDateToIso } from '@/services/phase1-helpers';
 import { useSession } from '@/stores/session-context';
 import type { BeltDefinition, DocumentType } from '@/types/api';
 
@@ -40,38 +40,65 @@ export default function RegisterOwnerScreen() {
   const [password, setPassword] = useState('');
   const [isInstructor, setIsInstructor] = useState(true);
 
-  const [adultBelts, setAdultBelts] = useState<BeltDefinition[]>([]);
+  const [allAdultBelts, setAllAdultBelts] = useState<BeltDefinition[]>([]);
   const [selectedBeltId, setSelectedBeltId] = useState<number | null>(null);
   const [stripes, setStripes] = useState(0);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const instructorBelts = useMemo(
+    () => filterBeltsForRole(allAdultBelts, 'OWNER'),
+    [allAdultBelts],
+  );
+
   useEffect(() => {
     beltService
       .list('ADULT')
       .then((list) => {
-        setAdultBelts(list);
-        const blackBelt = list.find((b) => b.baseColor === 'BLACK') ?? list[0];
+        setAllAdultBelts(list);
+        const allowed = filterBeltsForRole(list, 'OWNER');
+        const blackBelt = allowed.find((b) => b.baseColor === 'BLACK') ?? allowed[0];
         if (blackBelt) {
           setSelectedBeltId(blackBelt.id);
         }
       })
       .catch(() => {
-        // Catálogo pode ser carregado novamente ao tentar enviar
+        // Catálogo pode ser recarregado depois
       });
   }, []);
+
+  const handleChangeDocumentType = (nextType: DocumentType) => {
+    setDocumentType(nextType);
+    setDocumentNumber((prev) => maskDocument(prev, nextType));
+  };
 
   const handleSubmit = async () => {
     setErrorMessage(null);
     const isoBirthDate = parseBirthDateToIso(birthDate);
 
-    if (!academyName.trim() || !documentNumber.trim() || !academyPhone.trim()) {
-      setErrorMessage('Preencha o nome, documento (CPF/CNPJ) e celular da academia.');
+    if (!academyName.trim()) {
+      setErrorMessage('Informe o nome da academia.');
       return;
     }
-    if (!fullName.trim() || !email.trim() || !phone.trim()) {
-      setErrorMessage('Preencha seus dados pessoais de acesso.');
+    if (!isValidDocumentLength(documentNumber, documentType)) {
+      setErrorMessage(
+        documentType === 'CNPJ'
+          ? 'Informe um CNPJ válido com 14 dígitos.'
+          : 'Informe um CPF válido com 11 dígitos.',
+      );
+      return;
+    }
+    if (!isValidPhoneLength(academyPhone)) {
+      setErrorMessage('Informe um celular/WhatsApp da academia com DDD (10 ou 11 dígitos).');
+      return;
+    }
+    if (!fullName.trim() || !email.trim()) {
+      setErrorMessage('Preencha seu nome completo e e-mail de acesso.');
+      return;
+    }
+    if (!isValidPhoneLength(phone)) {
+      setErrorMessage('Informe seu celular com DDD (10 ou 11 dígitos).');
       return;
     }
     if (!isoBirthDate) {
@@ -112,30 +139,11 @@ export default function RegisterOwnerScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.topBar}>
-            <Button
-              label="Voltar"
-              variant="ghost"
-              fullWidth={false}
-              onPress={() => router.back()}
-            />
-          </View>
-
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Cadastrar minha academia
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Crie sua academia e gere códigos de convite para professores e alunos em segundos.
-            </Text>
-          </View>
+    <KeyboardScreen>
+          <ScreenHeader
+            title="Cadastrar academia"
+            subtitle="Crie sua academia e gere convites em segundos."
+          />
 
           {errorMessage ? (
             <StatusBanner tone="danger" title="Revise os dados" message={errorMessage} />
@@ -160,12 +168,12 @@ export default function RegisterOwnerScreen() {
                 <Chip
                   label="CNPJ"
                   selected={documentType === 'CNPJ'}
-                  onPress={() => setDocumentType('CNPJ')}
+                  onPress={() => handleChangeDocumentType('CNPJ')}
                 />
                 <Chip
                   label="CPF"
                   selected={documentType === 'CPF'}
-                  onPress={() => setDocumentType('CPF')}
+                  onPress={() => handleChangeDocumentType('CPF')}
                 />
               </View>
             </View>
@@ -174,15 +182,17 @@ export default function RegisterOwnerScreen() {
               label={documentType}
               placeholder={documentType === 'CNPJ' ? '00.000.000/0001-00' : '000.000.000-00'}
               value={documentNumber}
-              onChangeText={setDocumentNumber}
-              keyboardType="numbers-and-punctuation"
+              onChangeText={(text) => setDocumentNumber(maskDocument(text, documentType))}
+              keyboardType="number-pad"
+              maxLength={documentType === 'CNPJ' ? 18 : 14}
             />
             <TextField
               label="Celular / WhatsApp da academia"
               placeholder="(11) 99999-9999"
               value={academyPhone}
-              onChangeText={setAcademyPhone}
+              onChangeText={(text) => setAcademyPhone(maskPhone(text))}
               keyboardType="phone-pad"
+              maxLength={15}
             />
           </Card>
 
@@ -209,15 +219,17 @@ export default function RegisterOwnerScreen() {
               label="Seu celular"
               placeholder="(11) 99999-9999"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => setPhone(maskPhone(text))}
               keyboardType="phone-pad"
+              maxLength={15}
             />
             <TextField
               label="Data de nascimento"
               placeholder="DD/MM/AAAA"
               value={birthDate}
-              onChangeText={setBirthDate}
-              keyboardType="numbers-and-punctuation"
+              onChangeText={(text) => setBirthDate(maskBirthDate(text))}
+              keyboardType="number-pad"
+              maxLength={10}
             />
             <TextField
               label="Senha"
@@ -240,14 +252,15 @@ export default function RegisterOwnerScreen() {
                 value={isInstructor}
                 onValueChange={setIsInstructor}
                 trackColor={{ false: colors.borderSubtle, true: colors.brandPrimary }}
-                thumbColor="#F5F7FA"
+                thumbColor="#FFFFFF"
               />
             </View>
 
-            {isInstructor && adultBelts.length > 0 ? (
+            {isInstructor && instructorBelts.length > 0 ? (
               <BeltPicker
-                label="Sua faixa (opcional)"
-                belts={adultBelts}
+                label="Sua faixa (mínimo Marrom)"
+                helperText="Para atuar como professor/dono no tatame, a faixa mínima é Marrom."
+                belts={instructorBelts}
                 selectedBeltId={selectedBeltId}
                 stripes={stripes}
                 onSelectBelt={setSelectedBeltId}
@@ -261,34 +274,11 @@ export default function RegisterOwnerScreen() {
               onPress={handleSubmit}
             />
           </Card>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  content: {
-    padding: Spacing.lg,
-    gap: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
-  topBar: {
-    alignItems: 'flex-start',
-  },
-  header: {
-    gap: Spacing.xs,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '600',

@@ -1,31 +1,32 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
+  ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BeltBadge } from '@/components/ui/belt-badge';
 import { BeltPicker } from '@/components/ui/belt-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, beltService } from '@/services/api';
 import { dependentService } from '@/services/auth-service';
+import { isValidPhoneLength, maskBirthDate, maskPhone } from '@/services/masks';
 import {
   calculateAgeYears,
   canDependentHaveOwnLogin,
@@ -37,8 +38,8 @@ import { useSession } from '@/stores/session-context';
 import type { BeltDefinition, ThemePreference } from '@/types/api';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'DARK', label: 'Escuro' },
   { value: 'LIGHT', label: 'Claro' },
+  { value: 'DARK', label: 'Escuro' },
   { value: 'SYSTEM', label: 'Sistema' },
 ];
 
@@ -59,9 +60,9 @@ export default function ProfileScreen() {
   } = useSession();
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [phone, setPhone] = useState(maskPhone(user?.phone ?? ''));
   const [birthDate, setBirthDate] = useState(formatIsoDateToBr(user?.birthDate));
-  const [themePref, setThemePref] = useState<ThemePreference>(user?.themePreference ?? 'DARK');
+  const [themePref, setThemePref] = useState<ThemePreference>(user?.themePreference ?? 'LIGHT');
 
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -85,7 +86,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (user) {
       setFullName(user.fullName);
-      setPhone(user.phone ?? '');
+      setPhone(maskPhone(user.phone ?? ''));
       setBirthDate(formatIsoDateToBr(user.birthDate));
       setThemePref(user.themePreference);
     }
@@ -118,6 +119,9 @@ export default function ProfileScreen() {
   }, [depCanHaveLogin, depEnableLogin]);
 
   const handlePickAvatar = async () => {
+    if (uploadingAvatar) {
+      return;
+    }
     setFeedback(null);
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -168,6 +172,10 @@ export default function ProfileScreen() {
     const isoBirth = parseBirthDateToIso(birthDate);
     if (!fullName.trim()) {
       setFeedback({ tone: 'danger', text: 'Informe seu nome completo.' });
+      return;
+    }
+    if (phone.trim().length > 0 && !isValidPhoneLength(phone)) {
+      setFeedback({ tone: 'danger', text: 'Informe um celular válido com DDD (10 ou 11 dígitos).' });
       return;
     }
     if (!isoBirth) {
@@ -277,40 +285,62 @@ export default function ProfileScreen() {
     .join('');
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.topBar}>
-            <Button label="Voltar" variant="ghost" fullWidth={false} onPress={() => router.back()} />
-          </View>
-
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Meu Perfil</Text>
+    <KeyboardScreen>
+          <ScreenHeader title="Meu Perfil" />
 
           {feedback ? <StatusBanner tone={feedback.tone} title={feedback.text} /> : null}
 
           <Card>
             <View style={styles.avatarRow}>
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Alterar foto de perfil"
                 onPress={handlePickAvatar}
-                style={[
-                  styles.avatarBox,
-                  {
-                    backgroundColor: colors.surfaceElevated,
-                    borderColor: colors.borderSubtle,
-                  },
+                style={({ pressed }) => [
+                  styles.avatarTouchArea,
+                  { opacity: pressed ? 0.85 : 1 },
                 ]}>
-                {user?.avatarUrl ? (
-                  <Image source={{ uri: user.avatarUrl }} style={styles.avatarImg} contentFit="cover" />
-                ) : (
-                  <Text style={[styles.avatarInitials, { color: colors.textPrimary }]}>
-                    {initials}
-                  </Text>
-                )}
+                <View
+                  style={[
+                    styles.avatarBox,
+                    {
+                      backgroundColor: colors.surfaceElevated,
+                      borderColor: colors.borderSubtle,
+                    },
+                  ]}>
+                  {user?.avatarUrl ? (
+                    <Image
+                      source={{ uri: user.avatarUrl }}
+                      style={styles.avatarImg}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View style={styles.avatarPlaceholder}>
+                      <Text style={[styles.avatarInitials, { color: colors.textPrimary }]}>
+                        {initials}
+                      </Text>
+                    </View>
+                  )}
+
+                  {uploadingAvatar ? (
+                    <View style={styles.avatarOverlay}>
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    </View>
+                  ) : null}
+                </View>
+
+                <View
+                  style={[
+                    styles.cameraBadge,
+                    {
+                      backgroundColor: colors.brandPrimary,
+                      borderColor: colors.surface,
+                    },
+                  ]}>
+                  <Ionicons name="camera" size={14} color="#FFFFFF" />
+                </View>
               </Pressable>
+
               <View style={styles.avatarInfo}>
                 <Text style={[styles.userName, { color: colors.textPrimary }]}>
                   {user?.fullName ?? 'Atleta'}
@@ -328,12 +358,6 @@ export default function ProfileScreen() {
                 ) : null}
               </View>
             </View>
-            <Button
-              label="Alterar foto de perfil"
-              variant="secondary"
-              loading={uploadingAvatar}
-              onPress={handlePickAvatar}
-            />
           </Card>
 
           <Card>
@@ -359,16 +383,19 @@ export default function ProfileScreen() {
             <TextField label="Nome completo" value={fullName} onChangeText={setFullName} />
             <TextField
               label="Celular / WhatsApp"
+              placeholder="(11) 99999-9999"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => setPhone(maskPhone(text))}
               keyboardType="phone-pad"
+              maxLength={15}
             />
             <TextField
               label="Data de nascimento"
               placeholder="DD/MM/AAAA"
               value={birthDate}
-              onChangeText={setBirthDate}
-              keyboardType="numbers-and-punctuation"
+              onChangeText={(text) => setBirthDate(maskBirthDate(text))}
+              keyboardType="number-pad"
+              maxLength={10}
             />
             <Button label="Salvar alterações" loading={savingProfile} onPress={handleSaveProfile} />
           </Card>
@@ -417,12 +444,25 @@ export default function ProfileScreen() {
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
                 Dependentes ({activeAcademyDependents.length})
               </Text>
-              <Button
-                label={showDependentForm ? 'Fechar' : '+ Adicionar'}
-                variant="ghost"
-                fullWidth={false}
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => setShowDependentForm((v) => !v)}
-              />
+                style={[
+                  styles.inlineAction,
+                  {
+                    backgroundColor: colors.surfaceElevated,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}>
+                <Ionicons
+                  name={showDependentForm ? 'close' : 'add'}
+                  size={16}
+                  color={colors.textPrimary}
+                />
+                <Text style={[styles.inlineActionText, { color: colors.textPrimary }]}>
+                  {showDependentForm ? 'Fechar' : 'Adicionar'}
+                </Text>
+              </Pressable>
             </View>
             <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
               Cadastre filhos ou menores de 16 anos para fazer check-in e pagar mensalidades pela
@@ -470,8 +510,9 @@ export default function ProfileScreen() {
                   label="Data de nascimento"
                   placeholder="DD/MM/AAAA"
                   value={depBirthDate}
-                  onChangeText={setDepBirthDate}
-                  keyboardType="numbers-and-punctuation"
+                  onChangeText={(text) => setDepBirthDate(maskBirthDate(text))}
+                  keyboardType="number-pad"
+                  maxLength={10}
                 />
                 <TextField
                   label="Vínculo / Parentesco"
@@ -513,7 +554,7 @@ export default function ProfileScreen() {
                       value={depEnableLogin}
                       onValueChange={setDepEnableLogin}
                       trackColor={{ false: colors.borderSubtle, true: colors.brandPrimary }}
-                      thumbColor="#F5F7FA"
+                      thumbColor="#FFFFFF"
                     />
                   </View>
                 ) : null}
@@ -548,27 +589,12 @@ export default function ProfileScreen() {
           </Card>
 
           <Button label="Sair da conta" variant="danger" onPress={handleLogout} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
   flex: { flex: 1 },
-  content: {
-    padding: Spacing.lg,
-    gap: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
-  topBar: {
-    alignItems: 'flex-start',
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-  },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '600',
@@ -578,18 +604,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.md,
   },
+  avatarTouchArea: {
+    position: 'relative',
+    width: 78,
+    height: 78,
+  },
   avatarBox: {
-    width: 72,
-    height: 72,
+    width: 78,
+    height: 78,
     borderRadius: Radius.full,
-    borderWidth: 1,
+    borderWidth: 1.5,
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarPlaceholder: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarImg: {
     width: '100%',
     height: '100%',
+  },
+  avatarOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarInitials: {
     fontSize: 24,
@@ -634,6 +690,19 @@ const styles = StyleSheet.create({
   activeTag: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  inlineAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+  },
+  inlineActionText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   depForm: {
     gap: Spacing.md,

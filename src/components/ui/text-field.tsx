@@ -1,5 +1,16 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRef, useState, type ComponentRef } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type FocusEvent,
+  type TextInputProps,
+} from 'react-native';
 
+import { useKeyboardScreen } from '@/components/ui/keyboard-screen';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -9,25 +20,59 @@ export interface TextFieldProps extends TextInputProps {
   helperText?: string;
 }
 
-export function TextField({ label, error, helperText, style, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  error,
+  helperText,
+  secureTextEntry,
+  onFocus,
+  style,
+  ...rest
+}: TextFieldProps) {
   const { colors } = useTheme();
+  const keyboardScreen = useKeyboardScreen();
+  const containerRef = useRef<ComponentRef<typeof View>>(null);
+  const [hidden, setHidden] = useState(Boolean(secureTextEntry));
+  const isPasswordField = Boolean(secureTextEntry);
+
+  const handleFocus = (event: FocusEvent) => {
+    keyboardScreen?.scrollToTarget(containerRef.current);
+    onFocus?.(event);
+  };
 
   return (
-    <View style={styles.container}>
+    <View ref={containerRef} collapsable={false} style={styles.container}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
-      <TextInput
-        placeholderTextColor={colors.textMuted}
+      <View
         style={[
-          styles.input,
+          styles.inputWrapper,
           {
             backgroundColor: colors.surfaceElevated,
             borderColor: error ? colors.danger : colors.borderSubtle,
-            color: colors.textPrimary,
           },
-          style,
-        ]}
-        {...rest}
-      />
+        ]}>
+        <TextInput
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry={isPasswordField ? hidden : false}
+          onFocus={handleFocus}
+          style={[styles.input, { color: colors.textPrimary }, style]}
+          {...rest}
+        />
+        {isPasswordField ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Mostrar senha' : 'Ocultar senha'}
+            hitSlop={8}
+            onPress={() => setHidden((prev) => !prev)}
+            style={styles.eyeButton}>
+            <Ionicons
+              name={hidden ? 'eye-outline' : 'eye-off-outline'}
+              size={20}
+              color={colors.textMuted}
+            />
+          </Pressable>
+        ) : null}
+      </View>
       {error ? (
         <Text style={[styles.feedback, { color: colors.danger }]}>{error}</Text>
       ) : helperText ? (
@@ -46,12 +91,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 18,
   },
-  input: {
+  inputWrapper: {
     minHeight: 48,
     borderRadius: Radius.md,
     borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    minHeight: 46,
     paddingHorizontal: Spacing.md,
     fontSize: 15,
+  },
+  eyeButton: {
+    paddingHorizontal: Spacing.md,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   feedback: {
     fontSize: 12,

@@ -1,30 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text } from 'react-native';
 
 import { BeltPicker } from '@/components/ui/belt-picker';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, beltService } from '@/services/api';
 import { inviteService } from '@/services/auth-service';
+import { isValidPhoneLength, maskBirthDate, maskPhone } from '@/services/masks';
 import {
   calculateAgeYears,
   extractInviteCode,
+  filterBeltsForRole,
   formatRoleLabel,
   parseBirthDateToIso,
-  resolveBeltCategoryByAge,
 } from '@/services/phase1-helpers';
 import { useSession } from '@/stores/session-context';
 import type { BeltDefinition, InvitePreviewResponse } from '@/types/api';
@@ -101,12 +96,13 @@ export default function JoinInviteScreen() {
     () => (effectiveBirthDate ? calculateAgeYears(effectiveBirthDate) : null),
     [effectiveBirthDate],
   );
-  const beltCategory = computedAge !== null ? resolveBeltCategoryByAge(computedAge) : 'ADULT';
 
-  const filteredBelts = useMemo(
-    () => allBelts.filter((b) => b.category === beltCategory),
-    [allBelts, beltCategory],
-  );
+  const filteredBelts = useMemo(() => {
+    if (!preview) {
+      return [];
+    }
+    return filterBeltsForRole(allBelts, preview.targetRole, computedAge);
+  }, [allBelts, preview, computedAge]);
 
   useEffect(() => {
     if (filteredBelts.length > 0 && !filteredBelts.some((b) => b.id === selectedBeltId)) {
@@ -115,6 +111,7 @@ export default function JoinInviteScreen() {
     }
   }, [filteredBelts, selectedBeltId]);
 
+  const isInstructorInvite = preview?.targetRole === 'INSTRUCTOR';
   const needsBeltSelection =
     preview?.targetRole === 'STUDENT' || preview?.targetRole === 'INSTRUCTOR';
   const isMinorStudentBlocked =
@@ -147,8 +144,12 @@ export default function JoinInviteScreen() {
     }
 
     const isoBirthDate = parseBirthDateToIso(birthDate);
-    if (!fullName.trim() || !email.trim() || !phone.trim()) {
-      setErrorMessage('Preencha nome, e-mail e celular.');
+    if (!fullName.trim() || !email.trim()) {
+      setErrorMessage('Preencha nome completo e e-mail.');
+      return;
+    }
+    if (!isValidPhoneLength(phone)) {
+      setErrorMessage('Informe um celular válido com DDD (10 ou 11 dígitos).');
       return;
     }
     if (!isoBirthDate) {
@@ -189,30 +190,11 @@ export default function JoinInviteScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
-          <View style={styles.topBar}>
-            <Button
-              label="Voltar"
-              variant="ghost"
-              fullWidth={false}
-              onPress={() => router.back()}
-            />
-          </View>
-
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Entrar com convite
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Cole o código ou link enviado pelo dono ou professor da sua academia.
-            </Text>
-          </View>
+    <KeyboardScreen>
+          <ScreenHeader
+            title="Entrar com convite"
+            subtitle="Cole o código ou link enviado pela sua academia."
+          />
 
           {errorMessage ? (
             <StatusBanner tone="danger" title="Atenção" message={errorMessage} />
@@ -252,8 +234,16 @@ export default function JoinInviteScreen() {
                     </Text>
                     {needsBeltSelection && filteredBelts.length > 0 ? (
                       <BeltPicker
-                        label="Faixa nesta academia"
-                        helperText="Seu professor poderá validar ou ajustar sua faixa depois."
+                        label={
+                          isInstructorInvite
+                            ? 'Faixa de professor (mínimo Marrom)'
+                            : 'Faixa nesta academia'
+                        }
+                        helperText={
+                          isInstructorInvite
+                            ? 'Para atuar como professor, a faixa mínima exigida é Marrom.'
+                            : 'Seu professor poderá validar ou ajustar sua faixa depois.'
+                        }
                         belts={filteredBelts}
                         selectedBeltId={selectedBeltId}
                         stripes={stripes}
@@ -288,15 +278,17 @@ export default function JoinInviteScreen() {
                       label="Celular / WhatsApp"
                       placeholder="(11) 99999-9999"
                       value={phone}
-                      onChangeText={setPhone}
+                      onChangeText={(text) => setPhone(maskPhone(text))}
                       keyboardType="phone-pad"
+                      maxLength={15}
                     />
                     <TextField
                       label="Data de nascimento"
                       placeholder="DD/MM/AAAA"
                       value={birthDate}
-                      onChangeText={setBirthDate}
-                      keyboardType="numbers-and-punctuation"
+                      onChangeText={(text) => setBirthDate(maskBirthDate(text))}
+                      keyboardType="number-pad"
+                      maxLength={10}
                       helperText="Usada para definir automaticamente a categoria Infantil (< 16) ou Adulto (16+)."
                     />
 
@@ -318,8 +310,16 @@ export default function JoinInviteScreen() {
 
                     {needsBeltSelection && !isMinorStudentBlocked && filteredBelts.length > 0 ? (
                       <BeltPicker
-                        label="Sua faixa e grau atuais"
-                        helperText="Seu professor poderá validar ou ajustar depois no app."
+                        label={
+                          isInstructorInvite
+                            ? 'Sua faixa (mínimo Marrom)'
+                            : 'Sua faixa e grau atuais'
+                        }
+                        helperText={
+                          isInstructorInvite
+                            ? 'Para atuar como professor, a faixa mínima exigida é Marrom.'
+                            : 'Seu professor poderá validar ou ajustar depois no app.'
+                        }
                         belts={filteredBelts}
                         selectedBeltId={selectedBeltId}
                         stripes={stripes}
@@ -339,34 +339,11 @@ export default function JoinInviteScreen() {
               ) : null}
             </Card>
           ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    </KeyboardScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  flex: { flex: 1 },
-  content: {
-    padding: Spacing.lg,
-    gap: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
-  topBar: {
-    alignItems: 'flex-start',
-  },
-  header: {
-    gap: Spacing.xs,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
   body: {
     fontSize: 14,
     lineHeight: 20,
