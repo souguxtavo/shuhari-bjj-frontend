@@ -15,6 +15,11 @@ export default function ManagementTabScreen() {
   const { activeMembership, memberships, activeAcademyDependents } = useSession();
   const showInvites = canManageInvites(activeMembership);
   const showStudents = canManageStudents(activeMembership);
+  const isOwner = activeMembership?.role === 'OWNER';
+  const showStudentFinance =
+    activeMembership?.role === 'STUDENT' ||
+    activeMembership?.role === 'GUARDIAN' ||
+    activeAcademyDependents.length > 0;
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safe, { backgroundColor: colors.canvas }]}>
@@ -28,6 +33,38 @@ export default function ManagementTabScreen() {
             </Text>
           ) : null}
         </View>
+
+        {isOwner ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Financeiro, Planos & Pix
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Cadastre planos de mensalidade, configure a chave Pix (QR Code e Copia e Cola),
+              vincule alunos e audite comprovantes enviados.
+            </Text>
+            <Button
+              label="Abrir painel financeiro"
+              onPress={() => router.push('/finance-admin')}
+            />
+          </Card>
+        ) : null}
+
+        {showStudentFinance ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Minhas Mensalidades (Pix)
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              Consulte mensalidades em aberto ou pagas, copie o Pix Copia e Cola e anexe o
+              comprovante com baixa imediata.
+            </Text>
+            <Button
+              label="Ver minhas mensalidades"
+              onPress={() => router.push('/finance')}
+            />
+          </Card>
+        ) : null}
 
         {showStudents ? (
           <Card>
@@ -115,11 +152,11 @@ export default function ManagementTabScreen() {
 
         <Card>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Próximos módulos
+            Próximo módulo
           </Text>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Mídias das aulas com compressão (Fase 4), Mensalidades com Pix Copia e Cola (Fase 5) e
-            Cronômetro de Rólas + Ranking (Fase 6).
+            Cronômetro de Rólas 100% offline, Ranking Mensal/Anual e Central de Notificações
+            (Fase 6).
           </Text>
         </Card>
       </ScrollView>

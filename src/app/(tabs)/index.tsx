@@ -24,11 +24,17 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/services/api';
 import { checkInService, classSessionService } from '@/services/class-service';
+import { invoiceService } from '@/services/finance-service';
 import { canManageInvites, formatRoleLabel } from '@/services/phase1-helpers';
 import { canManageStudents } from '@/services/phase2-helpers';
 import { formatTimeShort, toLocalIsoDate } from '@/services/phase3-helpers';
+import {
+  formatCurrencyCents,
+  formatInvoiceStatusLabel,
+  formatReferenceMonthLabel,
+} from '@/services/phase5-helpers';
 import { useSession } from '@/stores/session-context';
-import type { CheckInSummary, ClassSessionSummary } from '@/types/api';
+import type { CheckInSummary, ClassSessionSummary, InvoiceSummary } from '@/types/api';
 
 export default function HomeTabScreen() {
   const { colors } = useTheme();
@@ -53,6 +59,7 @@ export default function HomeTabScreen() {
 
   const [todaySessions, setTodaySessions] = useState<ClassSessionSummary[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<CheckInSummary[]>([]);
+  const [openInvoice, setOpenInvoice] = useState<InvoiceSummary | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busySessionId, setBusySessionId] = useState<number | null>(null);
@@ -76,8 +83,9 @@ export default function HomeTabScreen() {
         setLoadingFeed(true);
       }
       const todayIso = toLocalIsoDate();
+      const shouldLoadInvoices = !isStaff || effectiveStudentId !== null;
       try {
-        const [sessions, pending] = await Promise.all([
+        const [sessions, pending, myInvoices] = await Promise.all([
           withAuth((token) =>
             classSessionService.list(token, activeAcademyId, {
               from: todayIso,
@@ -88,9 +96,19 @@ export default function HomeTabScreen() {
           isStaff
             ? withAuth((token) => checkInService.listPending(token, activeAcademyId, false))
             : Promise.resolve([]),
+          shouldLoadInvoices
+            ? withAuth((token) =>
+                invoiceService.listMine(token, activeAcademyId, effectiveStudentId),
+              ).catch(() => [] as InvoiceSummary[])
+            : Promise.resolve([] as InvoiceSummary[]),
         ]);
         setTodaySessions(sessions);
         setPendingApprovals(pending);
+        const nextOpen =
+          myInvoices.find((inv) => inv.status === 'OVERDUE') ??
+          myInvoices.find((inv) => inv.status === 'PENDING') ??
+          null;
+        setOpenInvoice(nextOpen);
       } catch {
         // Keep previous state cleanly on transient error
       } finally {
@@ -396,6 +414,53 @@ export default function HomeTabScreen() {
           ))
         )}
 
+        {/* Card de Mensalidade em aberto/atrasada para Aluno / Responsável */}
+        {openInvoice ? (
+          <Card
+            style={{
+              borderColor:
+                openInvoice.status === 'OVERDUE' ? colors.danger : colors.warning,
+            }}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                Mensalidade {formatReferenceMonthLabel(openInvoice.referenceMonth)}
+              </Text>
+              <Text
+                style={[
+                  styles.helperText,
+                  {
+                    color:
+                      openInvoice.status === 'OVERDUE' ? colors.danger : colors.warning,
+                    fontWeight: '700',
+                  },
+                ]}>
+                {formatInvoiceStatusLabel(openInvoice.status, openInvoice.daysOverdue)}
+              </Text>
+            </View>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              {openInvoice.planName} • {formatCurrencyCents(openInvoice.amountCents)}
+            </Text>
+            <Button
+              label="Pagar com Pix"
+              onPress={() => router.push('/finance')}
+            />
+          </Card>
+        ) : !isStaff || effectiveStudentId !== null ? (
+          <Card>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                Minhas Mensalidades
+              </Text>
+              <Button
+                label="Abrir Pix"
+                variant="secondary"
+                fullWidth={false}
+                onPress={() => router.push('/finance')}
+              />
+            </View>
+          </Card>
+        ) : null}
+
         {/* Atalhos rápidos do professor / dono */}
         {canManageInvites(activeMembership) ? (
           <Card>
@@ -425,13 +490,23 @@ export default function HomeTabScreen() {
                 onPress={() => router.push('/students')}
                 style={styles.gridBtn}
               />
-              <Button
-                label="Convites"
-                variant="secondary"
-                fullWidth={false}
-                onPress={() => router.push('/invites')}
-                style={styles.gridBtn}
-              />
+              {activeMembership?.role === 'OWNER' ? (
+                <Button
+                  label="Financeiro & Pix"
+                  variant="secondary"
+                  fullWidth={false}
+                  onPress={() => router.push('/finance-admin')}
+                  style={styles.gridBtn}
+                />
+              ) : (
+                <Button
+                  label="Convites"
+                  variant="secondary"
+                  fullWidth={false}
+                  onPress={() => router.push('/invites')}
+                  style={styles.gridBtn}
+                />
+              )}
             </View>
           </Card>
         ) : null}

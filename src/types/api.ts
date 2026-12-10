@@ -462,3 +462,110 @@ export interface ClassMediaItem {
   createdAt: string;
   canDelete: boolean;
 }
+
+export type BillingCycle = 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL';
+
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+
+export type PixKeyType = 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'RANDOM';
+
+export interface PixConfig {
+  configured: boolean;
+  pixKeyType: PixKeyType | null;
+  pixKey: string | null;
+  pixMerchantName: string | null;
+  pixMerchantCity: string | null;
+}
+
+export interface UpdatePixConfigPayload {
+  pixKeyType: PixKeyType;
+  pixKey: string;
+  pixMerchantName: string;
+  pixMerchantCity: string;
+}
+
+export interface TuitionPlan {
+  id: number;
+  academyId: number;
+  name: string;
+  amountCents: number;
+  billingCycle: BillingCycle;
+  defaultDueDay: number;
+  active: boolean;
+}
+
+export interface TuitionPlanPayload {
+  name: string;
+  amountCents: number;
+  billingCycle: BillingCycle;
+  defaultDueDay: number;
+}
+
+export interface StudentSubscription {
+  id: number;
+  academyId: number;
+  studentMembershipId: number;
+  studentName: string;
+  tuitionPlanId: number;
+  planName: string;
+  amountCents: number;
+  billingCycle: BillingCycle;
+  effectiveDueDay: number;
+  customDueDay: number | null;
+  startDate: string;
+  active: boolean;
+}
+
+export interface AssignSubscriptionPayload {
+  studentMembershipId: number;
+  tuitionPlanId: number;
+  customDueDay?: number | null;
+  startDate?: string | null;
+  generateCurrentInvoice?: boolean;
+}
+
+export interface InvoiceSummary {
+  id: number;
+  academyId: number;
+  subscriptionId: number;
+  studentMembershipId: number;
+  studentName: string;
+  planName: string;
+  billingCycle: BillingCycle;
+  referenceMonth: string;
+  dueDate: string;
+  amountCents: number;
+  status: InvoiceStatus;
+  daysOverdue: number;
+  pixPayload: string | null;
+  pixKey: string | null;
+  pixKeyType: string | null;
+  pixMerchantName: string | null;
+  receiptUrl: string | null;
+  receiptUploadedByName: string | null;
+  paidAt: string | null;
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
+export interface FinanceDashboardSummary {
+  totalPaidCents: number;
+  totalPendingCents: number;
+  totalOverdueCents: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+}
+
+export interface AdminInvoicesResponse {
+  referenceMonth: string;
+  pixConfigured: boolean;
+  summary: FinanceDashboardSummary;
+  invoices: InvoiceSummary[];
+}
+
+export interface GenerateInvoicesResponse {
+  referenceMonth: string;
+  createdCount: number;
+  overdueUpdatedCount: number;
+}
