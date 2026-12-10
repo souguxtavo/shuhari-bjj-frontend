@@ -272,18 +272,34 @@ export default function ClassesTabScreen() {
           ) : null}
         </View>
 
-        {/* Alternador Semana / Mês completo */}
+        {/* Alternador Semana / Mês completo + atalho Posições & Fotos */}
         <View style={styles.modeRow}>
-          <Chip
-            label="Semana"
-            selected={viewMode === 'WEEK'}
-            onPress={() => handleSwitchViewMode('WEEK')}
-          />
-          <Chip
-            label="Mês completo"
-            selected={viewMode === 'MONTH'}
-            onPress={() => handleSwitchViewMode('MONTH')}
-          />
+          <View style={styles.modeGroup}>
+            <Chip
+              label="Semana"
+              selected={viewMode === 'WEEK'}
+              onPress={() => handleSwitchViewMode('WEEK')}
+            />
+            <Chip
+              label="Mês completo"
+              selected={viewMode === 'MONTH'}
+              onPress={() => handleSwitchViewMode('MONTH')}
+            />
+          </View>
+          <Pressable
+            onPress={() => router.push('/media-feed')}
+            style={[
+              styles.mediaShortcutBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}>
+            <Ionicons name="images-outline" size={15} color={colors.brandPrimary} />
+            <Text style={[styles.mediaShortcutText, { color: colors.textPrimary }]}>
+              Posições & Fotos
+            </Text>
+          </Pressable>
         </View>
 
         {viewMode === 'WEEK' ? (
@@ -573,7 +589,27 @@ const styles = StyleSheet.create({
   },
   modeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.sm,
+  },
+  modeGroup: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  mediaShortcutBtn: {
+    minHeight: 36,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  mediaShortcutText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   weekNav: {
     flexDirection: 'row',

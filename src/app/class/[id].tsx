@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ClassMediaSection } from '@/components/class-media-section';
 import { BeltBadge } from '@/components/ui/belt-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -609,16 +610,14 @@ export default function ClassSessionDetailScreen() {
               </Card>
             ) : null}
 
-            {/* Placeholder Fase 4: Mídias da Aula */}
-            <Card>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Fotos & Vídeos da Aula
-              </Text>
-              <Text style={[styles.metaHint, { color: colors.textSecondary }]}>
-                Na Fase 4 professores poderão publicar a foto da equipe e vídeos da posição do dia
-                com compressão automática.
-              </Text>
-            </Card>
+            {/* Mídias da Aula (Fase 4) */}
+            {activeAcademyId ? (
+              <ClassMediaSection
+                academyId={activeAcademyId}
+                sessionId={session.id}
+                canPublish={isStaff}
+              />
+            ) : null}
           </>
         )}
       </ScrollView>

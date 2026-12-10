@@ -41,7 +41,8 @@
           "cameraPermission": "O Shuhari BJJ usa a câmera para ler o QR Code fixo do tatame e confirmar sua presença."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

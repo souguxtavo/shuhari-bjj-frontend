@@ -441,3 +441,24 @@ export interface UpdateAcademyPayload {
   checkinWindowBeforeMin?: number;
   checkinWindowAfterMin?: number;
 }
+
+export type ClassMediaType = 'IMAGE' | 'VIDEO';
+
+export interface ClassMediaItem {
+  id: number;
+  academyId: number;
+  classSessionId: number;
+  sessionTitle: string;
+  sessionDate: string;
+  uploadedByMembershipId: number;
+  uploadedByName: string;
+  mediaType: ClassMediaType;
+  url: string;
+  thumbnailUrl: string | null;
+  mimeType: string;
+  fileSizeBytes: number;
+  durationSeconds: number | null;
+  caption: string | null;
+  createdAt: string;
+  canDelete: boolean;
+}

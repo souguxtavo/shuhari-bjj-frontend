@@ -36,15 +36,79 @@ export function buildApiUrl(path: string, baseUrl: string = API_BASE_URL): strin
   return `${normalizedBase}${normalizedPath}`;
 }
 
+function sendFormDataWithXhr<T>(
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body: FormData,
+  timeoutMs: number,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = timeoutMs;
+
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === 'content-type') {
+        continue;
+      }
+      xhr.setRequestHeader(key, value);
+    }
+
+    xhr.onload = () => {
+      const status = xhr.status;
+      const rawText = typeof xhr.responseText === 'string' ? xhr.responseText : '';
+
+      if (status < 200 || status >= 300) {
+        let problem: ProblemDetail | undefined;
+        try {
+          problem = rawText ? (JSON.parse(rawText) as ProblemDetail) : undefined;
+        } catch {
+          problem = undefined;
+        }
+        const message =
+          problem?.detail ??
+          problem?.title ??
+          `Erro na comunicação com o servidor (${status}).`;
+        reject(new ApiError(status, message, problem));
+        return;
+      }
+
+      if (status === 204 || !rawText) {
+        resolve(undefined as T);
+        return;
+      }
+
+      try {
+        resolve(JSON.parse(rawText) as T);
+      } catch {
+        reject(new ApiError(status, 'Resposta inválida recebida do servidor.'));
+      }
+    };
+
+    xhr.ontimeout = () => {
+      reject(new ApiError(408, 'Tempo limite excedido ao enviar o arquivo para o servidor.'));
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiError(0, 'Não foi possível conectar ao servidor. Verifique sua rede.'));
+    };
+
+    xhr.onabort = () => {
+      reject(new ApiError(408, 'Envio cancelado por tempo limite.'));
+    };
+
+    xhr.send(body);
+  });
+}
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
   fetchImpl: typeof fetch = fetch,
   baseUrl: string = API_BASE_URL,
 ): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? API_TIMEOUT_MS);
-
+  const timeoutMs = options.timeoutMs ?? API_TIMEOUT_MS;
   const headers: Record<string, string> = {
     Accept: 'application/json',
     ...options.headers,
@@ -62,9 +126,21 @@ export async function apiRequest<T>(
     headers['X-Academy-Id'] = String(options.academyId);
   }
 
+  const url = buildApiUrl(path, baseUrl);
+  const method = options.method ?? 'GET';
+
+  // Expo SDK 58 replaces global fetch with expo/fetch, which rejects RN's { uri, name, type }
+  // FormData parts. Native XMLHttpRequest streams multipart files directly from disk via OkHttp/NSURLSession.
+  if (isFormData && fetchImpl === fetch && typeof XMLHttpRequest !== 'undefined') {
+    return sendFormDataWithXhr<T>(url, method, headers, options.body as FormData, timeoutMs);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
   try {
-    const response = await fetchImpl(buildApiUrl(path, baseUrl), {
-      method: options.method ?? 'GET',
+    const response = await fetchImpl(url, {
+      method,
       headers,
       body:
         options.body === undefined
